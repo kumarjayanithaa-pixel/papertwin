@@ -116,12 +116,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-      - name: Install Appium and Android driver
-        run: |
-          npm install --global appium@2
-          appium driver install uiautomator2
+      - name: Install Appium
+        run: npm install --global appium@2
       - name: Test mobile web in Android Chrome
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -131,6 +127,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           script: |
+            appium driver install uiautomator2
             appium --address 0.0.0.0 --port 4723 --allow-insecure uiautomator2:chromedriver_autodownload > /tmp/appium.log 2>&1 &
             bun run dev --host 0.0.0.0 --port 4173 > /tmp/papertwin-mobile.log 2>&1 &
             for attempt in {1..60}; do
@@ -163,11 +160,9 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Set up Chrome
         uses: browser-actions/setup-chrome@v1
-      - name: Build local production server
-        run: bun run build:local
-      - name: Start the production server
+      - name: Start the web app for Lighthouse
         run: |
-          bun run start:local > /tmp/papertwin-server.log 2>&1 &
+          bun run dev --host 0.0.0.0 --port 3000 > /tmp/papertwin-server.log 2>&1 &
           for attempt in {1..60}; do
             if curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then
               exit 0

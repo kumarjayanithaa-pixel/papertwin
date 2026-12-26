@@ -98,6 +98,7 @@ jobs:
     name: Appium Mobile Tests
     needs: setup_node
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -120,11 +121,14 @@ jobs:
         run: npm install --global appium@2
       - name: Test mobile web in Android Chrome
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           arch: x86_64
           profile: pixel_2
           disable-animations: true
+          emulator-boot-timeout: 900
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           script: |
             appium driver install uiautomator2

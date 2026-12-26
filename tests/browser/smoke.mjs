@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { Builder, By, until } from "selenium-webdriver";
 
 const appiumServerUrl = process.env.APPIUM_SERVER_URL;
+const isMobile = process.env.MOBILE_WEB === "true";
 const baseUrl = process.env.BASE_URL ?? "http://127.0.0.1:4173";
 const capabilities = appiumServerUrl
   ? {
@@ -15,6 +16,11 @@ const capabilities = appiumServerUrl
       browserName: "chrome",
       "goog:chromeOptions": {
         args: ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage"],
+        ...(isMobile && {
+          mobileEmulation: {
+            deviceMetrics: { width: 390, height: 844, pixelRatio: 1 },
+          },
+        }),
       },
     };
 

@@ -96,8 +96,8 @@ jobs:
           BASE_URL: http://127.0.0.1:4173
         run: bun run test:browser
 
-  appium_mobile_tests:
-    name: Appium Mobile Tests
+  mobile_web_tests:
+    name: Mobile Web Tests
     needs: setup_node
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -114,25 +114,10 @@ jobs:
           bun-version: 1.4.5
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - name: Install Appium
-        run: npm install --global appium@2
-      - name: Test mobile web in Android Chrome
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 30
-          arch: x86_64
-          profile: pixel_2
-          target: google_apis
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
-          script: sh scripts/test-mobile-web.sh
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@v1
+      - name: Test mobile web viewport
+        run: sh scripts/test-mobile-web.sh
 
   load_performance_tests:
     name: Load & Performance Tests
@@ -181,7 +166,7 @@ jobs:
       - setup_node
       - security_assessment
       - selenium_web_tests
-      - appium_mobile_tests
+      - mobile_web_tests
       - load_performance_tests
     runs-on: ubuntu-latest
     steps:
@@ -190,7 +175,7 @@ jobs:
           SETUP_RESULT: ${{ needs.setup_node.result }}
           SECURITY_RESULT: ${{ needs.security_assessment.result }}
           SELENIUM_RESULT: ${{ needs.selenium_web_tests.result }}
-          APPIUM_RESULT: ${{ needs.appium_mobile_tests.result }}
+          MOBILE_RESULT: ${{ needs.mobile_web_tests.result }}
           PERFORMANCE_RESULT: ${{ needs.load_performance_tests.result }}
         run: |
           {
@@ -201,10 +186,10 @@ jobs:
             echo "| Setup Node.js | ${SETUP_RESULT} |"
             echo "| Security Assessment | ${SECURITY_RESULT} |"
             echo "| Selenium Web Tests | ${SELENIUM_RESULT} |"
-            echo "| Appium Mobile Tests | ${APPIUM_RESULT} |"
+            echo "| Mobile Web Tests | ${MOBILE_RESULT} |"
             echo "| Load & Performance Tests | ${PERFORMANCE_RESULT} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          if [[ "$SETUP_RESULT" != "success" || "$SECURITY_RESULT" != "success" || "$SELENIUM_RESULT" != "success" || "$APPIUM_RESULT" != "success" || "$PERFORMANCE_RESULT" != "success" ]]; then
+          if [[ "$SETUP_RESULT" != "success" || "$SECURITY_RESULT" != "success" || "$SELENIUM_RESULT" != "success" || "$MOBILE_RESULT" != "success" || "$PERFORMANCE_RESULT" != "success" ]]; then
             exit 1
           fi

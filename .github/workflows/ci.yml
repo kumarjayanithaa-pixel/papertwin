@@ -1,0 +1,222 @@
+name: Papertwin CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: papertwin-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  setup_node:
+    name: Setup Node.js
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Run unit tests
+        run: bun test src/lib
+      - name: Lint CI scripts
+        run: bun x eslint scripts/security-audit.mjs tests/browser/smoke.mjs
+      - name: Check CI formatting
+        run: bun x prettier --check .github/workflows/ci.yml lighthouserc.json package.json scripts/security-audit.mjs tests/browser/smoke.mjs
+      - name: Build
+        run: bun run build
+
+  security_assessment:
+    name: Security Assessment
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Audit dependencies
+        run: bun run security:audit
+
+  selenium_web_tests:
+    name: Selenium Web Tests
+    needs: setup_node
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@v1
+      - name: Start the web app
+        run: |
+          bun run dev --host 0.0.0.0 --port 4173 > /tmp/papertwin-web.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/papertwin-web.log
+          exit 1
+      - name: Test desktop browser
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: bun run test:browser
+
+  appium_mobile_tests:
+    name: Appium Mobile Tests
+    needs: setup_node
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Appium and Android driver
+        run: |
+          npm install --global appium@2
+          appium driver install uiautomator2
+      - name: Test mobile web in Android Chrome
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
+          script: |
+            appium --address 0.0.0.0 --port 4723 --allow-insecure uiautomator2:chromedriver_autodownload > /tmp/appium.log 2>&1 &
+            bun run dev --host 0.0.0.0 --port 4173 > /tmp/papertwin-mobile.log 2>&1 &
+            for attempt in {1..60}; do
+              if curl --fail --silent http://127.0.0.1:4723/status > /dev/null && curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+                BASE_URL=http://10.0.2.2:4173 APPIUM_SERVER_URL=http://127.0.0.1:4723 bun run test:browser
+                exit $?
+              fi
+              sleep 2
+            done
+            cat /tmp/appium.log
+            cat /tmp/papertwin-mobile.log
+            exit 1
+
+  load_performance_tests:
+    name: Load & Performance Tests
+    needs: setup_node
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@v1
+      - name: Build local production server
+        run: bun run build:local
+      - name: Start the production server
+        run: |
+          bun run start:local > /tmp/papertwin-server.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/papertwin-server.log
+          exit 1
+      - name: Run Lighthouse performance assertions
+        run: npx --yes @lhci/cli@0.15.1 autorun --config=lighthouserc.json
+      - name: Upload Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: artifacts/lighthouse
+          if-no-files-found: ignore
+
+  test_summary:
+    name: Test Summary
+    if: always()
+    needs:
+      - setup_node
+      - security_assessment
+      - selenium_web_tests
+      - appium_mobile_tests
+      - load_performance_tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish test summary
+        env:
+          SETUP_RESULT: ${{ needs.setup_node.result }}
+          SECURITY_RESULT: ${{ needs.security_assessment.result }}
+          SELENIUM_RESULT: ${{ needs.selenium_web_tests.result }}
+          APPIUM_RESULT: ${{ needs.appium_mobile_tests.result }}
+          PERFORMANCE_RESULT: ${{ needs.load_performance_tests.result }}
+        run: |
+          {
+            echo "## Papertwin CI/CD"
+            echo
+            echo "| Job | Result |"
+            echo "| --- | --- |"
+            echo "| Setup Node.js | ${SETUP_RESULT} |"
+            echo "| Security Assessment | ${SECURITY_RESULT} |"
+            echo "| Selenium Web Tests | ${SELENIUM_RESULT} |"
+            echo "| Appium Mobile Tests | ${APPIUM_RESULT} |"
+            echo "| Load & Performance Tests | ${PERFORMANCE_RESULT} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$SETUP_RESULT" != "success" || "$SECURITY_RESULT" != "success" || "$SELENIUM_RESULT" != "success" || "$APPIUM_RESULT" != "success" || "$PERFORMANCE_RESULT" != "success" ]]; then
+            exit 1
+          fi

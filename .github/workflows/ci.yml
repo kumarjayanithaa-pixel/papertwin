@@ -131,7 +131,7 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           script: |
-            appium driver install uiautomator2
+            appium driver install uiautomator2@4.2.9
             appium --address 0.0.0.0 --port 4723 --allow-insecure uiautomator2:chromedriver_autodownload > /tmp/appium.log 2>&1 &
             bun run dev --host 0.0.0.0 --port 4173 > /tmp/papertwin-mobile.log 2>&1 &
             for attempt in {1..60}; do

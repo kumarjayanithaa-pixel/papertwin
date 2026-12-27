@@ -72,10 +72,9 @@ bun run lint
 
 Regression tests cover paper selection, flowchart building, upload formats and the 50MB limit, arXiv URL validation, and local Google sign-in host selection. The inherited lint configuration also treats legacy explicit `any` types and formatting differences as errors; these are separate from page/runtime failures and remain cleanup work where not changed by this audit.
 
-GitHub Actions runs six checks: setup/build and unit tests, dependency security assessment, Selenium desktop browser
-tests, Appium mobile-viewport tests using Chrome mobile emulation, Lighthouse performance/accessibility assertions,
-and a required test summary. Critical dependency advisories fail the audit; lower-severity advisories are reported for
-follow-up.
+GitHub Actions reports separate setup/build, unit-test, validation-test, dependency-security, Selenium desktop,
+Appium mobile-viewport, Lighthouse performance/accessibility, and test-summary checks. Critical and high dependency
+advisories fail the audit; moderate and low advisories are reported for follow-up.
 
 ## Upload and AI troubleshooting
 

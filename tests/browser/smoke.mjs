@@ -7,7 +7,7 @@ const baseUrl = process.env.BASE_URL ?? "http://127.0.0.1:4173";
 const capabilities = appiumServerUrl
   ? {
       browserName: "chrome",
-      platformName: "Linux",
+      platformName: "linux",
       "appium:automationName": "Chromium",
       "appium:executable": process.env.CHROMEDRIVER_PATH,
       "goog:chromeOptions": {

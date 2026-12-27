@@ -31,6 +31,10 @@ jobs:
           bun-version: 1.4.5
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
+      - name: Run unit tests
+        run: bun run test:unit
+      - name: Run upload and import validation tests
+        run: bun run test:validation
       - name: Lint CI scripts
         run: |
           bun x eslint scripts/security-audit.mjs tests/browser/smoke.mjs
@@ -39,46 +43,6 @@ jobs:
         run: bun x prettier --check .github/workflows/ci.yml lighthouserc.json package.json scripts/security-audit.mjs tests/browser/smoke.mjs
       - name: Build
         run: bun run build
-
-  unit_tests:
-    name: Unit Tests
-    needs: setup_node
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.5
-      - name: Install locked dependencies
-        run: bun install --frozen-lockfile
-      - name: Run unit tests
-        run: bun run test:unit
-
-  validation_tests:
-    name: Validation Tests
-    needs: setup_node
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.5
-      - name: Install locked dependencies
-        run: bun install --frozen-lockfile
-      - name: Run upload and import validation tests
-        run: bun run test:validation
 
   security_assessment:
     name: Security Assessment
@@ -210,8 +174,6 @@ jobs:
     if: always()
     needs:
       - setup_node
-      - unit_tests
-      - validation_tests
       - security_assessment
       - selenium_web_tests
       - appium_mobile_tests
@@ -221,8 +183,6 @@ jobs:
       - name: Publish test summary
         env:
           SETUP_RESULT: ${{ needs.setup_node.result }}
-          UNIT_RESULT: ${{ needs.unit_tests.result }}
-          VALIDATION_RESULT: ${{ needs.validation_tests.result }}
           SECURITY_RESULT: ${{ needs.security_assessment.result }}
           SELENIUM_RESULT: ${{ needs.selenium_web_tests.result }}
           APPIUM_RESULT: ${{ needs.appium_mobile_tests.result }}
@@ -234,14 +194,12 @@ jobs:
             echo "| Job | Result |"
             echo "| --- | --- |"
             echo "| Setup Node.js | ${SETUP_RESULT} |"
-            echo "| Unit Tests | ${UNIT_RESULT} |"
-            echo "| Validation Tests | ${VALIDATION_RESULT} |"
             echo "| Security Assessment | ${SECURITY_RESULT} |"
             echo "| Selenium Web Tests | ${SELENIUM_RESULT} |"
             echo "| Appium Mobile Tests | ${APPIUM_RESULT} |"
             echo "| Load & Performance Tests | ${PERFORMANCE_RESULT} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          if [[ "$SETUP_RESULT" != "success" || "$UNIT_RESULT" != "success" || "$VALIDATION_RESULT" != "success" || "$SECURITY_RESULT" != "success" || "$SELENIUM_RESULT" != "success" || "$APPIUM_RESULT" != "success" || "$PERFORMANCE_RESULT" != "success" ]]; then
+          if [[ "$SETUP_RESULT" != "success" || "$SECURITY_RESULT" != "success" || "$SELENIUM_RESULT" != "success" || "$APPIUM_RESULT" != "success" || "$PERFORMANCE_RESULT" != "success" ]]; then
             exit 1
           fi

@@ -26,13 +26,13 @@ The `dev:local` command loads both `.env` and `.env.local` for server functions 
 
 ### Required configuration
 
-| Variable | Purpose |
-| --- | --- |
-| `VITE_SUPABASE_URL` | Public backend address used by the browser |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Public browser connection key |
-| `SUPABASE_URL` | Backend address used by authenticated server functions |
-| `SUPABASE_PUBLISHABLE_KEY` | Public connection key used on the server |
-| `GEMINI_API_KEY` | Private Google AI key, server only |
+| Variable                        | Purpose                                                |
+| ------------------------------- | ------------------------------------------------------ |
+| `VITE_SUPABASE_URL`             | Public backend address used by the browser             |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Public browser connection key                          |
+| `SUPABASE_URL`                  | Backend address used by authenticated server functions |
+| `SUPABASE_PUBLISHABLE_KEY`      | Public connection key used on the server               |
+| `GEMINI_API_KEY`                | Private Google AI key, server only                     |
 
 The supplied `.env` already contains this project's public connection settings. The private Gemini key stored in Lovable **does not download with the code**; add your own value to `.env.local`. Never use `VITE_GEMINI_API_KEY`. The current app does not use a service-role key for its paper tools, so it is not required.
 
@@ -72,9 +72,10 @@ bun run lint
 
 Regression tests cover paper selection, flowchart building, upload formats and the 50MB limit, arXiv URL validation, and local Google sign-in host selection. The inherited lint configuration also treats legacy explicit `any` types and formatting differences as errors; these are separate from page/runtime failures and remain cleanup work where not changed by this audit.
 
-GitHub Actions reports separate setup/build, unit-test, validation-test, dependency-security, Selenium desktop,
-Appium mobile-viewport, Lighthouse performance/accessibility, and test-summary checks. Critical and high dependency
-advisories fail the audit; moderate and low advisories are reported for follow-up.
+GitHub Actions shows six checks: setup/build (including unit and validation tests), dependency security assessment,
+Selenium desktop browser tests, Appium mobile-viewport tests, Lighthouse performance/accessibility assertions, and
+the test summary. Critical and high dependency advisories fail the audit; moderate and low advisories are reported
+for follow-up.
 
 ## Upload and AI troubleshooting
 

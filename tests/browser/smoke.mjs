@@ -6,7 +6,7 @@ const isMobile = process.env.MOBILE_WEB === "true";
 const baseUrl = process.env.BASE_URL ?? "http://127.0.0.1:4173";
 const capabilities = appiumServerUrl
   ? {
-      browserName: "Chrome",
+      browserName: "chrome",
       platformName: "Linux",
       "appium:automationName": "Chromium",
       "appium:executable": process.env.CHROMEDRIVER_PATH,

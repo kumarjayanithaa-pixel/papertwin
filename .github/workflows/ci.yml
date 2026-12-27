@@ -145,11 +145,9 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Set up Chrome
         uses: browser-actions/setup-chrome@v1
-      - name: Build the Node production server
-        run: bun run build:local
-      - name: Start the production app for Lighthouse
+      - name: Start the web app for Lighthouse
         run: |
-          PORT=3000 bun run start:local > /tmp/papertwin-server.log 2>&1 &
+          bun run dev --host 0.0.0.0 --port 3000 > /tmp/papertwin-server.log 2>&1 &
           for attempt in {1..60}; do
             if curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then
               exit 0

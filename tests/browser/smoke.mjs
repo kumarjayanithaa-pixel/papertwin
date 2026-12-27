@@ -7,10 +7,14 @@ const baseUrl = process.env.BASE_URL ?? "http://127.0.0.1:4173";
 const capabilities = appiumServerUrl
   ? {
       browserName: "Chrome",
-      platformName: "Android",
-      "appium:automationName": "UiAutomator2",
-      "appium:deviceName": "emulator-5554",
-      "appium:chromedriverAutodownload": true,
+      platformName: "Linux",
+      "appium:automationName": "Chromium",
+      "goog:chromeOptions": {
+        args: ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage"],
+        mobileEmulation: {
+          deviceMetrics: { width: 390, height: 844, pixelRatio: 1 },
+        },
+      },
     }
   : {
       browserName: "chrome",

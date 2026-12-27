@@ -11,6 +11,7 @@ const capabilities = appiumServerUrl
       "appium:automationName": "Chromium",
       "appium:executable": process.env.CHROMEDRIVER_PATH,
       "goog:chromeOptions": {
+        binary: process.env.CHROME_BINARY_PATH,
         args: ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage"],
         mobileEmulation: {
           deviceMetrics: { width: 390, height: 844, pixelRatio: 1 },

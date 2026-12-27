@@ -124,6 +124,7 @@ jobs:
       - name: Test Chrome mobile viewport with Appium
         env:
           CHROMEDRIVER_PATH: ${{ steps.setup-chrome.outputs.chromedriver-path }}
+          CHROME_BINARY_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: sh scripts/test-mobile-web.sh
 
   load_performance_tests:

@@ -116,9 +116,14 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Set up Chrome
         uses: browser-actions/setup-chrome@v1
+        id: setup-chrome
+        with:
+          install-chromedriver: true
       - name: Install Appium
         run: npm install --global appium@2
       - name: Test Chrome mobile viewport with Appium
+        env:
+          CHROMEDRIVER_PATH: ${{ steps.setup-chrome.outputs.chromedriver-path }}
         run: sh scripts/test-mobile-web.sh
 
   load_performance_tests:
@@ -140,9 +145,11 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Set up Chrome
         uses: browser-actions/setup-chrome@v1
-      - name: Start the web app for Lighthouse
+      - name: Build the Node production server
+        run: bun run build:local
+      - name: Start the production app for Lighthouse
         run: |
-          bun run dev --host 0.0.0.0 --port 3000 > /tmp/papertwin-server.log 2>&1 &
+          PORT=3000 bun run start:local > /tmp/papertwin-server.log 2>&1 &
           for attempt in {1..60}; do
             if curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then
               exit 0

@@ -9,6 +9,7 @@ const capabilities = appiumServerUrl
       browserName: "Chrome",
       platformName: "Linux",
       "appium:automationName": "Chromium",
+      "appium:executable": process.env.CHROMEDRIVER_PATH,
       "goog:chromeOptions": {
         args: ["--headless=new", "--no-sandbox", "--disable-dev-shm-usage"],
         mobileEmulation: {
